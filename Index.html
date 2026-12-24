@@ -1,0 +1,1736 @@
+```html
+<!DOCTYPE html>
+<html lang="en" data-theme-mode="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D0E12" />
+  <title>QuillForge v1.4 — Wayfinder &amp; Craft Progression</title>
+  <style>
+    :root {
+      --bg: #0D0E12;
+      --surface: #171921;
+      --text: #F1F2F6;
+      --muted: #9BA1B0;
+      --accent: #E09F3E;
+      --border: #262A36;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Ambient vignette & subtle SVG grain (never blocks taps/typing) */
+    .qf-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: radial-gradient(circle at 50% 0%, transparent 45%, rgba(0, 0, 0, 0.28) 100%);
+    }
+    html[data-theme-mode="light"] .qf-vignette {
+      background: radial-gradient(circle at 50% 0%, transparent 55%, rgba(44, 42, 36, 0.08) 100%);
+    }
+    .qf-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .qf-shell {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      padding-bottom: 6.5rem;
+    }
+
+    .qf-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .qf-header-inner {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .qf-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+    .qf-crest {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--accent);
+      background: var(--bg);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .qf-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .qf-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .qf-badge {
+      font-size: 0.625rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 0.125rem 0.45rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+    }
+    .qf-badge-outline {
+      font-size: 0.625rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.125rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+    }
+    .qf-subtitle {
+      margin: 0.1rem 0 0;
+      font-size: 0.7rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qf-tier-pill {
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--accent);
+      padding: 0.3rem 0.65rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .qf-xp-ribbon {
+      height: 2.5px;
+      width: 100%;
+      background: var(--border);
+    }
+    .qf-xp-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .qf-main {
+      max-width: 42rem;
+      margin: 0 auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .qf-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 1rem;
+      box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    html[data-theme-mode="light"] .qf-card {
+      box-shadow: 0 8px 24px -16px rgba(30, 26, 20, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+    .qf-card-accent {
+      border-color: var(--accent);
+    }
+
+    .qf-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .qf-gap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .qf-scroll-row {
+      display: flex;
+      gap: 0.4rem;
+      overflow-x: auto;
+      padding-bottom: 0.25rem;
+      scrollbar-width: none;
+    }
+    .qf-scroll-row::-webkit-scrollbar { display: none; }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    .qf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 0.45rem 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+    .qf-btn:active { transform: scale(0.97); }
+    .qf-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .qf-btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+    }
+    .qf-btn-pill {
+      border-radius: 999px;
+      padding: 0.35rem 0.75rem;
+    }
+    .qf-btn-sm {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.6875rem;
+      border-radius: 0.5rem;
+    }
+
+    .qf-input, .qf-textarea {
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.875rem;
+      outline: none;
+    }
+    .qf-input:focus, .qf-textarea:focus {
+      border-color: var(--accent);
+    }
+    .qf-textarea {
+      min-height: 14rem;
+      resize: vertical;
+      line-height: 1.65;
+    }
+
+    .font-serif { font-family: Georgia, "Times New Roman", Cambria, serif; }
+    .font-sans { font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    .qf-muted { color: var(--muted); font-size: 0.75rem; }
+    .qf-h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .qf-h3 { margin: 0; font-size: 0.875rem; font-weight: 700; }
+
+    .qf-progress-track {
+      height: 0.55rem;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .qf-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .qf-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+    @media (min-width: 640px) {
+      .qf-grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .qf-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      text-align: center;
+    }
+
+    .qf-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.35rem;
+    }
+    .qf-cal-day {
+      height: 2.5rem;
+      border-radius: 0.7rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .qf-cal-day.has-entry { background: var(--bg); }
+    .qf-cal-day.is-today { border-color: var(--accent); }
+    .qf-cal-day.is-selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--bg);
+    }
+    .qf-cal-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      margin-top: 2px;
+    }
+    .qf-cal-day.is-selected .qf-cal-dot { background: var(--bg); }
+
+    .qf-theme-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      border-radius: 0.85rem;
+      border: 1px solid;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+    .qf-swatches {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .qf-swatch {
+      width: 1.25rem;
+      height: 1.25rem;
+      border-radius: 999px;
+      border: 1px solid;
+      margin-left: -0.35rem;
+    }
+    .qf-swatch:first-child { margin-left: 0; }
+
+    .qf-list {
+      list-style: none;
+      margin: 0.65rem 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .qf-list-item {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 0.7rem 0.8rem;
+    }
+
+    .qf-exercise-locked {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .qf-toast {
+      position: fixed;
+      left: 1rem;
+      right: 1rem;
+      bottom: 5.15rem;
+      max-width: 24rem;
+      margin: 0 auto;
+      z-index: 50;
+      border-radius: 1rem;
+      border: 1px solid var(--accent);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.85rem 0.95rem;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+    .qf-toast.show { display: block; }
+
+    .qf-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .qf-nav-list {
+      max-width: 42rem;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      list-style: none;
+      padding: 0;
+      margin-bottom: 0;
+    }
+    .qf-nav-btn {
+      position: relative;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 0.6rem 0.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .qf-nav-btn.active { color: var(--accent); }
+    .qf-nav-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 2rem;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .qf-badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -10px;
+      min-width: 1rem;
+      height: 1rem;
+      padding: 0 0.25rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 0.5625rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="qf-vignette" aria-hidden="true"></div>
+  <div class="qf-grain" aria-hidden="true"></div>
+
+  <div id="qf-app" class="qf-shell">
+    <header class="qf-header">
+      <div class="qf-header-inner">
+        <div class="qf-brand">
+          <div class="qf-crest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9.2" />
+              <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2" />
+              <path d="M15.8 8.2l-2.3 5.3-5.3 2.3 2.3-5.3 5.3-2.3z" fill="currentColor" fill-opacity="0.22" />
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <div class="qf-title-row">
+              <h1 class="qf-title">QuillForge</h1>
+              <span class="qf-badge">v1.4</span>
+            </div>
+            <p id="qf-theme-subtitle" class="qf-subtitle">Impala Midnight · Private Staging</p>
+          </div>
+        </div>
+        <div id="qf-tier-pill" class="qf-tier-pill">Tier 1 · 0 XP</div>
+      </div>
+      <div class="qf-xp-ribbon">
+        <div id="qf-xp-fill" class="qf-xp-fill" style="width:4%;"></div>
+      </div>
+    </header>
+
+    <main id="qf-main" class="qf-main"></main>
+
+    <div id="qf-toast" class="qf-toast" role="status" aria-live="polite"></div>
+
+    <nav class="qf-nav" aria-label="Primary mobile navigation">
+      <ul id="qf-nav-list" class="qf-nav-list"></ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEYS = {
+        entries: "qf_entries_v1",
+        bodies: "qf_bodies_v1",
+        events: "qf_events_v1",
+        theme: "qf_theme_id",
+        font: "qf_font_v1",
+        skills: "qf_skills_v1",
+      };
+
+      // Staging guard: keep false until beta sign-off
+      const PUBLIC_RELEASE_ENABLED = false;
+      const SPRINT_SECONDS = 300;
+
+      const THEMES = [
+        // 10 Dark
+        { id: "d-impala-night", mode: "dark", name: "Impala Midnight", bg: "#0D0E12", surface: "#171921", text: "#F1F2F6", muted: "#9BA1B0", accent: "#E09F3E", border: "#262A36" },
+        { id: "d-hallownest-blue", mode: "dark", name: "Hallownest Abyss", bg: "#0A101D", surface: "#121C30", text: "#E8F1FA", muted: "#8DA2BE", accent: "#6EC6E6", border: "#20304E" },
+        { id: "d-obsidian-witch", mode: "dark", name: "Velvet Coven", bg: "#120A18", surface: "#1E1228", text: "#F5EEFA", muted: "#B29CC2", accent: "#C77DFF", border: "#352147" },
+        { id: "d-starfleet-slate", mode: "dark", name: "Orbital Drift", bg: "#0F1419", surface: "#18212B", text: "#ECF4FA", muted: "#8FA3B8", accent: "#38BDF8", border: "#273545" },
+        { id: "d-ember-keep", mode: "dark", name: "Ashen Citadel", bg: "#14100E", surface: "#211A17", text: "#F7F0EB", muted: "#B39E92", accent: "#EA7B43", border: "#362A24" },
+        { id: "d-gotham-rain", mode: "dark", name: "Alleyway Noir", bg: "#0B0D10", surface: "#151920", text: "#EEF0F4", muted: "#939BA8", accent: "#F4D35E", border: "#242A34" },
+        { id: "d-whisper-wood", mode: "dark", name: "Eldritch Pine", bg: "#0B1410", surface: "#13221B", text: "#EBF5EF", muted: "#8FB09E", accent: "#74C69D", border: "#21382C" },
+        { id: "d-crimson-manor", mode: "dark", name: "Bloodmoon Study", bg: "#170B0E", surface: "#261318", text: "#FAF0F2", muted: "#BA99A1", accent: "#E05A6D", border: "#3F2129" },
+        { id: "d-synth-arcade", mode: "dark", name: "CRT Afterhours", bg: "#0D0B1A", surface: "#18142E", text: "#F4F0FF", muted: "#9D95C4", accent: "#FF5DA2", border: "#2B244D" },
+        { id: "d-iron-fjord", mode: "dark", name: "Stormwall Slate", bg: "#101418", surface: "#1A2128", text: "#EEF3F7", muted: "#93A3B3", accent: "#93C5FD", border: "#2A343E" },
+        // 10 Light
+        { id: "l-shire-linen", mode: "light", name: "Meadow Parchment", bg: "#FAF6EE", surface: "#F2EBDD", text: "#2C2A24", muted: "#6B6558", accent: "#5B8C5A", border: "#DFD5C3" },
+        { id: "l-cloud-city", mode: "light", name: "Skyward Alabaster", bg: "#F7F9FC", surface: "#FFFFFF", text: "#1F2937", muted: "#64748B", accent: "#E07A5F", border: "#E2E8F0" },
+        { id: "l-seaside-cove", mode: "light", name: "Sunlit Harbor", bg: "#F3F9F9", surface: "#FFFFFF", text: "#1C2E2E", muted: "#587373", accent: "#2A9D8F", border: "#D5E6E6" },
+        { id: "l-lavender-attic", mode: "light", name: "Pressed Lilac", bg: "#F8F5FB", surface: "#FFFFFF", text: "#2A2233", muted: "#6E617D", accent: "#7E57C2", border: "#E3DAEE" },
+        { id: "l-baker-street", mode: "light", name: "Foggy Library", bg: "#F4F3EF", surface: "#EAE6DC", text: "#242725", muted: "#616662", accent: "#3D6B59", border: "#D6D1C4" },
+        { id: "l-golden-rail", mode: "light", name: "Sunbeam Express", bg: "#FDF8EE", surface: "#F6ECD8", text: "#2D2519", muted: "#756651", accent: "#C88A2E", border: "#E4D4B5" },
+        { id: "l-porcelain-ink", mode: "light", name: "Origami Mist", bg: "#F5F7FA", surface: "#FFFFFF", text: "#1A202C", muted: "#5A6678", accent: "#3B5BDB", border: "#DCE3EC" },
+        { id: "l-desert-bloom", mode: "light", name: "Canyon Sketchbook", bg: "#FBF4F1", surface: "#F4E7E1", text: "#2E211D", muted: "#7A625B", accent: "#C86452", border: "#E3CFC6" },
+        { id: "l-tea-room", mode: "light", name: "Matcha Morning", bg: "#F5F8F3", surface: "#ECF2E8", text: "#212B20", muted: "#5B6E59", accent: "#5E8B4A", border: "#D3DFCD" },
+        { id: "l-archive-rose", mode: "light", name: "Velvet Bookmark", bg: "#FBF5F6", surface: "#F3E8EA", text: "#2D1E22", muted: "#755B62", accent: "#9B3A54", border: "#E2CFD3" },
+      ];
+
+      const TRACK_META = {
+        journal: { label: "Journal", fullLabel: "Journal Writer", hint: "Always unlocked" },
+        project: { label: "Project", fullLabel: "Project Creator", hint: "Log your first project draft" },
+        idea: { label: "Ideas", fullLabel: "Idea Sharer", hint: "Save your first idea spark" },
+        worldbuilding: { label: "World", fullLabel: "Worldbuilder", hint: "Add your first lore or setting note" },
+        fanfic: { label: "Fanfic", fullLabel: "Fanfic / Craft", hint: "Log your first scene or craft study" },
+      };
+
+      const DIALOGUE_EXERCISES = [
+        // Tier 1 (Unlocked immediately)
+        {
+          id: "dlg-t1-prop",
+          tier: 1,
+          track: "project",
+          title: "Prop Argument (Subtext)",
+          prompt: "Write two characters arguing over a minor object (keys, coffee, locked door) while dodging the real emotional topic.",
+          starter: "[Dialogue Exercise · Prop Argument (Subtext)]\nFocus: Two characters argue about a minor object while dodging the real emotional topic.\n\n",
+        },
+        {
+          id: "dlg-t1-knock",
+          tier: 1,
+          track: "project",
+          title: "The Unwanted Knock",
+          prompt: "Open two minutes before an interruption. Write the first 6 lines of dialogue after the knock.",
+          starter: "[Dialogue Exercise · The Unwanted Knock]\nFocus: Open two minutes before an interruption and write the first 6 lines after the knock.\n\n",
+        },
+        {
+          id: "dlg-t1-shift",
+          tier: 1,
+          track: "fanfic",
+          title: "One-Line Power Shift",
+          prompt: "A short exchange where one character starts in control and a single line of dialogue flips the power dynamic.",
+          starter: "[Dialogue Exercise · One-Line Power Shift]\nFocus: Flip the power dynamic in a single line of dialogue.\n\n",
+        },
+        // Tier 2 (Advanced — Unlocked after completing all 3 Tier 1 exercises)
+        {
+          id: "dlg-t2-threeway",
+          tier: 2,
+          track: "project",
+          title: "Three-Way Interruption (Advanced)",
+          prompt: "Write a tense three-character scene where no one finishes their real sentence.",
+          starter: "[Advanced Dialogue · Three-Way Interruption]\nFocus: Three characters in tension; no one finishes their real sentence.\n\n",
+        },
+        {
+          id: "dlg-t2-witness",
+          tier: 2,
+          track: "worldbuilding",
+          title: "Silent Witness (Advanced)",
+          prompt: "Two characters negotiate a secret while a third character silently reacts in the room.",
+          starter: "[Advanced Dialogue · Silent Witness]\nFocus: Two negotiate a secret while a third silently reacts.\n\n",
+        },
+        {
+          id: "dlg-t2-notags",
+          tier: 2,
+          track: "fanfic",
+          title: "No-Tags Rapid Fire (Advanced)",
+          prompt: "Write 12 lines of dialogue with zero dialogue tags (said/asked) while keeping each speaker unmistakable.",
+          starter: "[Advanced Dialogue · No-Tags Rapid Fire]\nFocus: 12 lines with zero 'said/asked' tags; keep each voice unmistakable.\n\n",
+        },
+      ];
+
+      const PROMPTS = [
+        { track: "journal", mood: "reflective", title: "Small Shift Today", body: "What is one small thing that went slightly better than expected today, and why did it stick with me?\n\n" },
+        { track: "journal", mood: "cozy", title: "5-Minute Reset", body: "Right now my energy feels like:\nThree concrete things I can actually let go of until tomorrow:\n1. " },
+        { track: "project", mood: "tense", title: "The Unwanted Knock", body: "The scene opens two minutes before someone interrupts a quiet routine with bad news. First line of dialogue:\n\n" },
+        { track: "project", mood: "curious", title: "Hidden Motive", body: "Pick a side character in your current project. What do they want in this chapter that they refuse to say out loud?\n\n" },
+        { track: "idea", mood: "curious", title: "What-If Collision", body: "Combine two unrelated genres or settings from things you watched or read this week. What is the one-sentence hook?\n\n" },
+        { track: "idea", mood: "tense", title: "Stakes Escalator", body: "Take a mundane errand. Give it a 15-minute deadline and a secret consequence if it fails.\n\n" },
+        { track: "worldbuilding", mood: "curious", title: "Local Superstition", body: "What minor rule do locals in this town follow without questioning it—and what happens if an outsider breaks it?\n\n" },
+        { track: "worldbuilding", mood: "cozy", title: "Corner Diner Detail", body: "Describe one signature drink, smell, or worn piece of furniture that makes this hangout spot feel lived-in.\n\n" },
+        { track: "fanfic", mood: "tense", title: "Missing Scene Beat", body: "Write the five-minute conversation that happened right after the camera cut away.\n\n" },
+        { track: "fanfic", mood: "reflective", title: "Canon Divergence Spark", body: "Change one small choice a character made early on. Who notices the ripple effect first?\n\n" },
+      ];
+
+      const RESEARCH_NOTES = [
+        { keyword: "small-town paranormal", category: "World", tip: "Anchor the weird rule in one ordinary place (diner, gas station, library) so the town feels real before the strange event hits." },
+        { keyword: "ticking clock", category: "Pacing", tip: "Pair a visible deadline with a personal inconvenience so tension stays tight without needing constant action." },
+        { keyword: "subtext", category: "Dialogue", tip: "Have characters argue about a minor prop (keys, coffee, a locked door) while actually dodging the real topic." },
+        { keyword: "found family", category: "Trope", tip: "Show trust through small habits—saving someone the good chair, remembering an order—before big speeches." },
+        { keyword: "micro-tension", category: "Pacing", tip: "End short paragraphs on an unanswered question or sensory shift to pull readers into the next beat." },
+      ];
+
+      function iconSvg(name, size) {
+        const s = size || 18;
+        const paths = {
+          draft: '<path d="M12 20h9" stroke-linecap="round"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke-linejoin="round"/>',
+          tiers: '<path d="M12 3l7 3.2v5.6c0 4.8-3 8.2-7 10.2-4-2-7-5.4-7-10.2V6.2L12 3z" stroke-linejoin="round"/><path d="M12 8.5l1.1 2.2 2.4.3-1.7 1.7.4 2.4-2.2-1.1-2.2 1.1.4-2.4-1.7-1.7 2.4-.3L12 8.5z"/>',
+          planner: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v3.5M16 3v3.5M3.5 9.5h17" stroke-linecap="round"/>',
+          prompts: '<path d="M12 3l1.7 4.6L18.3 9.3l-4.6 1.7L12 15.6l-1.7-4.6-4.6-1.7 4.6-1.7L12 3z" stroke-linejoin="round"/>',
+          research: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5" stroke-linecap="round"/>',
+          journal: '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6V4z"/><path d="M6 8H4M6 12H4M6 16H4" stroke-linecap="round"/>',
+          project: '<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h12.5v16H7a2.5 2.5 0 0 0-2.5 2.5v-16z"/><path d="M8.5 8h7M8.5 11.5h5" stroke-linecap="round"/>',
+          idea: '<path d="M9 18h6M10 21h4" stroke-linecap="round"/><path d="M12 3a6.5 6.5 0 0 0-4 11.6c.8.6 1.4 1.5 1.5 2.4h5c.1-.9.7-1.8 1.5-2.4A6.5 6.5 0 0 0 12 3z"/>',
+          worldbuilding: '<path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13z" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13"/>',
+          fanfic: '<path d="M14.5 4.5l5 5L9 20H4v-5L14.5 4.5z" stroke-linejoin="round"/><path d="M12.5 6.5l5 5"/>',
+          lock: '<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11" stroke-linecap="round"/>',
+          check: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round"/>',
+          award: '<circle cx="12" cy="9" r="5.5"/><path d="M8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7" stroke-linejoin="round"/>',
+          dialogue: '<path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5v-3.5H4.5A1.5 1.5 0 0 1 3 15V7a1.5 1.5 0 0 1 1.5-1.5z" stroke-linejoin="round"/>',
+        };
+        return '<svg viewBox="0 0 24 24" width="' + s + '" height="' + s + '" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">' + (paths[name] || "") + "</svg>";
+      }
+
+      function readStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed == null ? fallback : parsed;
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function writeStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (_err) {
+          // Ignore quota errors
+        }
+      }
+
+      function defaultSkills() {
+        return {
+          dialogueCompleted: [], // array of exercise IDs
+          achievements: [],      // e.g., ["dialogue-craft-1"]
+        };
+      }
+
+      function normalizeSkills(raw) {
+        if (!raw || typeof raw !== "object") return defaultSkills();
+        return {
+          dialogueCompleted: Array.isArray(raw.dialogueCompleted) ? raw.dialogueCompleted : [],
+          achievements: Array.isArray(raw.achievements) ? raw.achievements : [],
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function getLocalDateKey(date) {
+        const d = date || new Date();
+        return (
+          d.getFullYear() +
+          "-" +
+          String(d.getMonth() + 1).padStart(2, "0") +
+          "-" +
+          String(d.getDate()).padStart(2, "0")
+        );
+      }
+
+      function countWords(text) {
+        const t = (text || "").trim();
+        return t ? t.split(/\s+/).length : 0;
+      }
+
+      function formatClock(sec) {
+        const c = Math.max(0, sec);
+        return String(Math.floor(c / 60)).padStart(2, "0") + ":" + String(c % 60).padStart(2, "0");
+      }
+
+      function xpForTier(level) {
+        if (level <= 1) return 0;
+        return Math.round(100 * Math.pow(level - 1, 1.45));
+      }
+
+      function levelFromXp(totalXp) {
+        let tierLevel = 1;
+        while (totalXp >= xpForTier(tierLevel + 1)) tierLevel += 1;
+        const floor = xpForTier(tierLevel);
+        const span = Math.max(1, xpForTier(tierLevel + 1) - floor);
+        const xpIntoLevel = totalXp - floor;
+        return {
+          totalXp: totalXp,
+          tierLevel: tierLevel,
+          xpIntoLevel: xpIntoLevel,
+          xpForNextLevel: span,
+          progressPct: Math.min(100, Math.round((xpIntoLevel / span) * 100)),
+        };
+      }
+
+      function computeEventXp(wordDelta, sessionMinutes, eventType) {
+        const w = Math.max(0, Math.floor(wordDelta || 0));
+        const m = Math.max(0, Math.floor(sessionMinutes || 0));
+        if (eventType === "milestone_unlocked") return 150;
+        if (w === 0 && m === 0) return 0;
+        return Math.min(250, Math.floor(w * 0.5)) + Math.min(60, m * 3) + (eventType === "session_complete" && m >= 5 ? 20 : 0);
+      }
+
+      function buildTierMatrix(events) {
+        const totals = { overall: 0, journal: 0, project: 0, idea: 0, worldbuilding: 0, fanfic: 0 };
+        (events || []).forEach(function (evt) {
+          const xp = computeEventXp(evt.wordDelta, evt.sessionMinutes, evt.eventType);
+          if (totals[evt.track] !== undefined) {
+            totals[evt.track] += xp;
+            totals.overall += xp;
+          }
+        });
+        const matrix = {};
+        Object.keys(totals).forEach(function (k) {
+          const totalXp = totals[k];
+          matrix[k] = Object.assign({ track: k, unlocked: k === "overall" || k === "journal" || totalXp > 0 }, levelFromXp(totalXp));
+        });
+        return matrix;
+      }
+
+      function buildRollups(entries) {
+        const daily = {}, monthly = {}, yearly = {};
+        (entries || []).forEach(function (e) {
+          if (!e.localDate) return;
+          const y = e.localDate.slice(0, 4);
+          const m = e.localDate.slice(0, 7);
+          const add = function (map, key) {
+            const b = map[key] || { key: key, entries: 0, totalWords: 0, totalMinutes: 0 };
+            b.entries += 1;
+            b.totalWords += e.wordCount || 0;
+            b.totalMinutes += Math.round((e.durationSeconds || 0) / 60);
+            map[key] = b;
+          };
+          add(daily, e.localDate);
+          add(monthly, m);
+          add(yearly, y);
+        });
+        return { daily: daily, monthly: monthly, yearly: yearly };
+      }
+
+      function getOnThisDay(entries, todayKey) {
+        const y = todayKey.slice(0, 4);
+        const md = todayKey.slice(5, 10);
+        return (entries || [])
+          .filter(function (e) { return e.localDate && e.localDate.length >= 10 && e.localDate.slice(5, 10) === md && e.localDate.slice(0, 4) < y; })
+          .sort(function (a, b) { return b.localDate.localeCompare(a.localDate); });
+      }
+
+      // Skill Progression helpers
+      function getDialogueTier1CompletedCount(skills) {
+        return DIALOGUE_EXERCISES.filter(function (ex) {
+          return ex.tier === 1 && skills.dialogueCompleted.indexOf(ex.id) !== -1;
+        }).length;
+      }
+
+      function isDialogueAdvancedUnlocked(skills) {
+        return getDialogueTier1CompletedCount(skills) >= 3 || skills.achievements.indexOf("dialogue-craft-1") !== -1;
+      }
+
+      // Application State
+      const state = {
+        tab: "draft",
+        entries: readStorage(STORAGE_KEYS.entries, []),
+        bodies: readStorage(STORAGE_KEYS.bodies, {}),
+        events: readStorage(STORAGE_KEYS.events, []),
+        skills: normalizeSkills(readStorage(STORAGE_KEYS.skills, defaultSkills())),
+        themeId: (function () {
+          try { return window.localStorage.getItem(STORAGE_KEYS.theme) || THEMES[0].id; } catch (_e) { return THEMES[0].id; }
+        })(),
+        font: (function () {
+          try { return window.localStorage.getItem(STORAGE_KEYS.font) || "serif"; } catch (_e) { return "serif"; }
+        })(),
+        themeModeTab: "dark",
+        rollupView: "daily",
+        selectedDate: getLocalDateKey(),
+        librarySearch: "",
+        libraryTrack: "all",
+        expandedEntryId: null,
+        promptTrack: "journal",
+        promptMood: "reflective",
+        activePromptIndex: 0,
+        researchQuery: "",
+        copiedKeyword: "",
+        backupStatus: "",
+        // Editor state
+        draftTrack: "journal",
+        draftVisibility: "private",
+        draftTitle: "",
+        draftBody: "",
+        draftLastWords: 0,
+        draftLastBody: "",
+        draftStatus: "",
+        editingId: null,
+        activeExerciseId: null,
+        sprintRemaining: SPRINT_SECONDS,
+        sprintElapsed: 0,
+        sprintRunning: false,
+      };
+
+      const initialTheme = THEMES.find(function (t) { return t.id === state.themeId; }) || THEMES[0];
+      state.themeModeTab = initialTheme.mode;
+
+      let toastTimer = null;
+      function showToast(reward) {
+        const toast = document.getElementById("qf-toast");
+        if (!toast || !reward) return;
+        const pct = Math.max(0, Math.min(100, reward.progressPct || 0));
+        const label = reward.badgeText || ((TRACK_META[reward.track] && TRACK_META[reward.track].label) || reward.track) + " · Tier " + reward.tierLevel;
+        toast.innerHTML =
+          '<div class="qf-row" style="align-items:flex-start;">' +
+            '<div>' +
+              '<div class="qf-gap" style="align-items:center;">' +
+                '<span class="qf-badge">' + escapeHtml("+" + reward.xpGained + " XP") + '</span>' +
+                '<span class="qf-muted">' + escapeHtml(label) + '</span>' +
+              '</div>' +
+              '<div style="margin-top:0.25rem;font-size:0.85rem;font-weight:700;">' + escapeHtml(reward.title) + '</div>' +
+            '</div>' +
+            '<button type="button" id="qf-toast-close" class="qf-btn qf-btn-sm" aria-label="Dismiss">✕</button>' +
+          '</div>' +
+          '<div class="qf-progress-track" style="margin-top:0.55rem;height:0.35rem;">' +
+            '<div class="qf-progress-fill" style="width:' + pct + '%;"></div>' +
+          '</div>';
+        toast.classList.add("show");
+        const closeBtn = document.getElementById("qf-toast-close");
+        if (closeBtn) closeBtn.onclick = function () { toast.classList.remove("show"); };
+        if (toastTimer) window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () { toast.classList.remove("show"); }, 4000);
+      }
+
+      /**
+       * Marks a Dialogue skill exercise complete, checks if all 3 Tier 1 exercises
+       * are finished, and awards the "Dialogue Craft I" achievement + 150 milestone XP.
+       */
+      function completeDialogueExercise(exerciseId, sourceTrack) {
+        const ex = DIALOGUE_EXERCISES.find(function (x) { return x.id === exerciseId; });
+        if (!ex) return { completedNow: false, unlockedAchievement: false };
+
+        let completedNow = false;
+        if (state.skills.dialogueCompleted.indexOf(exerciseId) === -1) {
+          state.skills.dialogueCompleted.push(exerciseId);
+          completedNow = true;
+        }
+
+        let unlockedAchievement = false;
+        const tier1Count = getDialogueTier1CompletedCount(state.skills);
+        if (tier1Count >= 3 && state.skills.achievements.indexOf("dialogue-craft-1") === -1) {
+          state.skills.achievements.push("dialogue-craft-1");
+          unlockedAchievement = true;
+
+          const milestoneEvt = {
+            id: "ms-dlg1-" + Date.now(),
+            track: sourceTrack || ex.track || "project",
+            wordDelta: 0,
+            sessionMinutes: 0,
+            eventType: "milestone_unlocked",
+            createdAtIso: new Date().toISOString(),
+          };
+          state.events.push(milestoneEvt);
+          writeStorage(STORAGE_KEYS.events, state.events);
+        }
+
+        writeStorage(STORAGE_KEYS.skills, state.skills);
+
+        if (unlockedAchievement) {
+          const overall = buildTierMatrix(state.events).overall;
+          showToast({
+            title: "Achievement Unlocked: Dialogue Craft I! Advanced Tier 2 exercises unlocked.",
+            xpGained: 150,
+            badgeText: "Milestone · Skill Achievement",
+            progressPct: overall.progressPct,
+          });
+        } else if (completedNow) {
+          const overall = buildTierMatrix(state.events).overall;
+          showToast({
+            title: "Dialogue Exercise Complete: " + ex.title,
+            xpGained: 0,
+            badgeText: "Dialogue Skill · " + Math.min(3, tier1Count) + "/3 Tier 1",
+            progressPct: Math.round((Math.min(3, tier1Count) / 3) * 100),
+          });
+        }
+
+        return { completedNow: completedNow, unlockedAchievement: unlockedAchievement };
+      }
+
+      function applyTheme(id) {
+        const theme = THEMES.find(function (t) { return t.id === id; }) || THEMES[0];
+        state.themeId = theme.id;
+        const root = document.documentElement;
+        root.dataset.themeMode = theme.mode;
+        root.style.setProperty("--bg", theme.bg);
+        root.style.setProperty("--surface", theme.surface);
+        root.style.setProperty("--text", theme.text);
+        root.style.setProperty("--muted", theme.muted);
+        root.style.setProperty("--accent", theme.accent);
+        root.style.setProperty("--border", theme.border);
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", theme.bg);
+        try { window.localStorage.setItem(STORAGE_KEYS.theme, theme.id); } catch (_e) {}
+      }
+
+      function updateHeader() {
+        const theme = THEMES.find(function (t) { return t.id === state.themeId; }) || THEMES[0];
+        const matrix = buildTierMatrix(state.events);
+        const overall = matrix.overall;
+        const sub = document.getElementById("qf-theme-subtitle");
+        const pill = document.getElementById("qf-tier-pill");
+        const fill = document.getElementById("qf-xp-fill");
+        if (sub) sub.textContent = theme.name + " · Private Staging";
+        if (pill) pill.textContent = "Tier " + overall.tierLevel + " · " + overall.totalXp + " XP";
+        if (fill) fill.style.width = Math.max(4, Math.min(100, overall.progressPct)) + "%";
+      }
+
+      function renderNav() {
+        const todayKey = getLocalDateKey();
+        const otdCount = getOnThisDay(state.entries, todayKey).length;
+        const items = [
+          { id: "draft", label: "Draft" },
+          { id: "tiers", label: "Tiers" },
+          { id: "planner", label: "Planner", badge: otdCount },
+          { id: "prompts", label: "Prompts" },
+          { id: "research", label: "Research" },
+        ];
+        const navList = document.getElementById("qf-nav-list");
+        if (!navList) return;
+        navList.innerHTML = items.map(function (item) {
+          const active = state.tab === item.id ? " active" : "";
+          const badgeHtml = item.badge > 0 ? '<span class="qf-badge-dot">' + (item.badge > 9 ? "9+" : item.badge) + "</span>" : "";
+          return (
+            '<li><button type="button" class="qf-nav-btn' + active + '" data-tab="' + item.id + '">' +
+              '<span style="position:relative;display:inline-flex;">' + iconSvg(item.id, 19) + badgeHtml + "</span>" +
+              "<span>" + item.label + "</span>" +
+            "</button></li>"
+          );
+        }).join("");
+        navList.querySelectorAll("[data-tab]").forEach(function (btn) {
+          btn.onclick = function () {
+            state.tab = btn.getAttribute("data-tab");
+            render();
+          };
+        });
+      }
+
+      function renderDraft() {
+        const words = countWords(state.draftBody);
+        const visLabel = state.draftVisibility === "private" ? "Private by Default" : state.draftVisibility === "testers" ? "Beta Testers" : "Public";
+        const trackButtons = Object.keys(TRACK_META).map(function (k) {
+          const active = state.draftTrack === k ? " qf-btn-primary" : "";
+          return '<button type="button" class="qf-btn' + active + '" data-draft-track="' + k + '">' + iconSvg(k, 14) + "<span>" + TRACK_META[k].label + "</span></button>";
+        }).join("");
+
+        const editBanner = state.editingId
+          ? '<div class="qf-card qf-card-accent qf-row" style="padding:0.6rem 0.85rem;background:var(--bg);">' +
+              '<span class="qf-muted" style="color:var(--text);">Editing saved entry — saving overwrites.</span>' +
+              '<button type="button" id="qf-cancel-edit" class="qf-btn qf-btn-sm">Cancel</button>' +
+            '</div>'
+          : "";
+
+        const activeEx = state.activeExerciseId
+          ? DIALOGUE_EXERCISES.find(function (x) { return x.id === state.activeExerciseId; })
+          : null;
+        const exBanner = activeEx
+          ? '<div class="qf-card qf-card-accent qf-row" style="padding:0.6rem 0.85rem;background:var(--bg);">' +
+              '<div style="display:flex;align-items:center;gap:0.45rem;">' +
+                '<span style="color:var(--accent);display:inline-flex;">' + iconSvg("dialogue", 15) + '</span>' +
+                '<span class="qf-muted" style="color:var(--text);">Practicing: <strong>' + escapeHtml(activeEx.title) + '</strong> (save with 15+ words or 1+ min to complete)</span>' +
+              '</div>' +
+              '<button type="button" id="qf-unlink-ex" class="qf-btn qf-btn-sm">Unlink</button>' +
+            '</div>'
+          : "";
+
+        return (
+          '<section class="qf-card ' + (state.editingId || activeEx ? "qf-card-accent" : "") + '" style="display:flex;flex-direction:column;gap:0.75rem;">' +
+            editBanner +
+            exBanner +
+            '<div class="qf-row">' +
+              '<button type="button" id="qf-vis-btn" class="qf-btn qf-btn-pill ' + (state.draftVisibility !== "private" ? "qf-btn-primary" : "") + '">' + iconSvg("lock", 14) + "<span>" + visLabel + "</span></button>" +
+              '<div class="qf-gap" style="align-items:center;">' +
+                '<div class="qf-gap" style="background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:0.15rem;gap:0.1rem;">' +
+                  ["serif", "sans", "mono"].map(function (f) {
+                    return '<button type="button" class="qf-btn qf-btn-pill qf-btn-sm ' + (state.font === f ? "qf-btn-primary" : "") + '" data-font="' + f + '">' + f.charAt(0).toUpperCase() + f.slice(1) + "</button>";
+                  }).join("") +
+                '</div>' +
+                '<div class="qf-gap" style="align-items:center;background:var(--bg);border:1px solid var(--border);border-radius:999px;padding:0.2rem 0.55rem;">' +
+                  '<span class="font-mono" style="font-size:0.75rem;color:var(--accent);">' + formatClock(state.sprintRemaining) + '</span>' +
+                  '<button type="button" id="qf-sprint-toggle" class="qf-btn qf-btn-primary qf-btn-pill qf-btn-sm">' + (state.sprintRunning ? "Pause" : "Sprint") + '</button>' +
+                  '<button type="button" id="qf-sprint-reset" class="qf-btn qf-btn-pill qf-btn-sm" aria-label="Reset timer">↺</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="qf-scroll-row">' + trackButtons + '</div>' +
+            '<input id="qf-draft-title" class="qf-input font-' + state.font + '" type="text" placeholder="Entry or scene title (optional)..." value="' + escapeHtml(state.draftTitle) + '" />' +
+            '<textarea id="qf-draft-body" class="qf-textarea font-' + state.font + '" placeholder="Write for 5 minutes—a journal check-in, lore note, fanfic beat, or rough idea...">' + escapeHtml(state.draftBody) + '</textarea>' +
+            '<div class="qf-row">' +
+              '<div class="qf-muted"><span class="font-mono">' + words + '</span> words' + (state.draftStatus ? " · " + escapeHtml(state.draftStatus) : "") + '</div>' +
+              '<button type="button" id="qf-save-btn" class="qf-btn qf-btn-primary">' + (state.editingId ? "Update Entry" : "Save & Log") + '</button>' +
+            '</div>' +
+          '</section>'
+        );
+      }
+
+      function renderTiers() {
+        const matrix = buildTierMatrix(state.events);
+        const overall = matrix.overall;
+        const rollups = buildRollups(state.entries);
+        const todayKey = getLocalDateKey();
+        const otd = getOnThisDay(state.entries, todayKey);
+        const totalWords = state.entries.reduce(function (s, e) { return s + (e.wordCount || 0); }, 0);
+        const totalMin = Math.round(state.entries.reduce(function (s, e) { return s + (e.durationSeconds || 0); }, 0) / 60);
+
+        const t1Count = getDialogueTier1CompletedCount(state.skills);
+        const advUnlocked = isDialogueAdvancedUnlocked(state.skills);
+        const hasAchievement = state.skills.achievements.indexOf("dialogue-craft-1") !== -1;
+
+        const classHtml = Object.keys(TRACK_META).map(function (track) {
+          const tier = matrix[track];
+          const meta = TRACK_META[track];
+          return (
+            '<div class="qf-card" style="opacity:' + (tier.unlocked ? "1" : "0.72") + ';">' +
+              '<div class="qf-row" style="align-items:flex-start;">' +
+                '<div class="qf-gap" style="align-items:center;">' +
+                  '<span class="qf-crest" style="width:2rem;height:2rem;border-color:var(--border);">' + iconSvg(track, 15) + '</span>' +
+                  '<div><div class="qf-h3">' + meta.fullLabel + '</div><div class="qf-muted">' + (tier.unlocked ? tier.totalXp + " XP" : meta.hint) + '</div></div>' +
+                '</div>' +
+                '<span class="qf-tier-pill" style="border-color:' + (tier.unlocked ? "var(--accent)" : "var(--border)") + ';color:' + (tier.unlocked ? "var(--accent)" : "var(--muted)") + ';">' + (tier.unlocked ? "Tier " + tier.tierLevel : "Locked") + '</span>' +
+              '</div>' +
+              '<div class="qf-progress-track" style="margin-top:0.65rem;height:0.38rem;"><div class="qf-progress-fill" style="width:' + (tier.unlocked ? tier.progressPct : 0) + '%;"></div></div>' +
+            '</div>'
+          );
+        }).join("");
+
+        const skillCardHtml =
+          '<section class="qf-card ' + (hasAchievement ? "qf-card-accent" : "") + '">' +
+            '<div class="qf-row" style="margin-bottom:0.65rem;">' +
+              '<div class="qf-gap" style="align-items:center;">' +
+                '<span class="qf-crest" style="width:2.1rem;height:2.1rem;border-color:' + (hasAchievement ? "var(--accent)" : "var(--border)") + ';">' + iconSvg("award", 16) + '</span>' +
+                '<div>' +
+                  '<h3 class="qf-h3">Skill Progression &amp; Achievements</h3>' +
+                  '<div class="qf-muted">Dialogue Skill Track · ' + (advUnlocked ? "Tier 2 Advanced Unlocked" : "Complete 3 Tier 1 exercises to unlock Tier 2") + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="' + (hasAchievement ? "qf-badge" : "qf-badge-outline") + '">' + (hasAchievement ? "Dialogue Craft I" : t1Count + " / 3 Tier 1") + '</span>' +
+            '</div>' +
+            '<div class="qf-progress-track" style="height:0.45rem;"><div class="qf-progress-fill" style="width:' + Math.round((Math.min(3, t1Count) / 3) * 100) + '%;"></div></div>' +
+            '<div class="qf-row" style="margin-top:0.75rem;">' +
+              '<span class="qf-muted">' + state.skills.dialogueCompleted.length + ' / ' + DIALOGUE_EXERCISES.length + ' total dialogue exercises completed</span>' +
+              '<button type="button" class="qf-btn qf-btn-sm" id="qf-go-prompts" style="border-color:var(--accent);color:var(--accent);">Open Exercises →</button>' +
+            '</div>' +
+          '</section>';
+
+        const sourceMap = state.rollupView === "daily" ? rollups.daily : state.rollupView === "monthly" ? rollups.monthly : rollups.yearly;
+        const buckets = Object.values(sourceMap).sort(function (a, b) { return b.key.localeCompare(a.key); }).slice(0, 6);
+        const rollupBody = state.rollupView === "glance"
+          ? '<div class="qf-grid-3" style="margin-top:0.75rem;">' +
+              '<div class="qf-list-item"><div style="font-size:1.1rem;font-weight:700;color:var(--accent);">' + Object.keys(rollups.daily).length + '</div><div class="qf-muted">Days Active</div></div>' +
+              '<div class="qf-list-item"><div style="font-size:1.1rem;font-weight:700;color:var(--accent);">' + state.entries.length + '</div><div class="qf-muted">Entries</div></div>' +
+              '<div class="qf-list-item"><div style="font-size:1.1rem;font-weight:700;color:var(--accent);">' + totalWords.toLocaleString() + '</div><div class="qf-muted">Words</div></div>' +
+            '</div>'
+          : buckets.length === 0
+            ? '<p class="qf-muted" style="margin-top:0.6rem;">No logged entries yet for this view.</p>'
+            : '<ul class="qf-list">' + buckets.map(function (b) {
+                return '<li class="qf-list-item qf-row"><span class="font-mono" style="font-weight:700;">' + b.key + '</span><span class="qf-muted">' + b.entries + ' entries · ' + b.totalWords + ' words · ' + b.totalMinutes + ' min</span></li>';
+              }).join("") + '</ul>';
+
+        return (
+          '<section class="qf-card qf-card-accent">' +
+            '<div class="qf-row">' +
+              '<div><div class="qf-muted" style="text-transform:uppercase;letter-spacing:0.06em;">Overall Writer Rank</div><h2 style="margin:0.15rem 0 0;font-size:1.5rem;">Tier ' + overall.tierLevel + '</h2></div>' +
+              '<div style="text-align:right;"><span class="qf-badge">' + overall.totalXp + ' XP Total</span><div class="qf-muted" style="margin-top:0.25rem;">' + totalWords.toLocaleString() + ' words · ' + totalMin + ' min</div></div>' +
+            '</div>' +
+            '<div style="margin-top:0.75rem;">' +
+              '<div class="qf-row qf-muted" style="margin-bottom:0.3rem;"><span>Progress to Tier ' + (overall.tierLevel + 1) + '</span><span class="font-mono">' + overall.xpIntoLevel + ' / ' + overall.xpForNextLevel + ' XP (' + overall.progressPct + '%)</span></div>' +
+              '<div class="qf-progress-track"><div class="qf-progress-fill" style="width:' + overall.progressPct + '%;"></div></div>' +
+            '</div>' +
+          '</section>' +
+          skillCardHtml +
+          '<div class="qf-grid-2">' + classHtml + '</div>' +
+          '<section class="qf-card ' + (otd.length ? "qf-card-accent" : "") + '">' +
+            '<div class="qf-row"><h3 class="qf-h3">On This Day (' + todayKey.slice(5) + ')</h3><span class="qf-muted">' + otd.length + ' memories</span></div>' +
+            (otd.length === 0
+              ? '<p class="qf-muted" style="margin-top:0.45rem;">No entries from prior years on ' + todayKey.slice(5) + ' yet.</p>'
+              : '<ul class="qf-list">' + otd.map(function (m) {
+                  return '<li class="qf-list-item" style="font-size:0.78rem;"><strong style="color:var(--accent);">' + m.localDate.slice(0, 4) + '</strong> · ' + escapeHtml(m.title || "Untitled entry") + ' (' + m.wordCount + 'w)</li>';
+                }).join("") + '</ul>') +
+          '</section>' +
+          '<section class="qf-card">' +
+            '<div class="qf-row">' +
+              '<h3 class="qf-h3">Activity Rollups</h3>' +
+              '<div class="qf-gap">' +
+                ["daily", "monthly", "yearly", "glance"].map(function (v) {
+                  return '<button type="button" class="qf-btn qf-btn-sm ' + (state.rollupView === v ? "qf-btn-primary" : "") + '" data-rollup="' + v + '">' + (v === "glance" ? "At a Glance" : v.charAt(0).toUpperCase() + v.slice(1)) + '</button>';
+                }).join("") +
+              '</div>' +
+            '</div>' +
+            rollupBody +
+          '</section>'
+        );
+      }
+
+      function renderPlanner() {
+        const todayKey = getLocalDateKey();
+        const rollups = buildRollups(state.entries);
+        const monthStr = todayKey.slice(0, 7);
+        const daysInMonth = new Date(Number(todayKey.slice(0, 4)), Number(todayKey.slice(5, 7)), 0).getDate();
+
+        let calCells = "";
+        for (let d = 1; d <= daysInMonth; d++) {
+          const key = monthStr + "-" + String(d).padStart(2, "0");
+          const cls = "qf-cal-day" + (rollups.daily[key] ? " has-entry" : "") + (key === todayKey ? " is-today" : "") + (key === state.selectedDate ? " is-selected" : "");
+          calCells += '<button type="button" class="' + cls + '" data-cal-day="' + key + '"><span>' + d + '</span>' + (rollups.daily[key] ? '<span class="qf-cal-dot"></span>' : "") + "</button>";
+        }
+
+        const dayEntries = state.entries.filter(function (e) { return e.localDate === state.selectedDate; }).sort(function (a, b) { return (a.localHour || 0) - (b.localHour || 0); });
+        const dayHtml = dayEntries.length === 0
+          ? '<p class="qf-muted" style="margin-top:0.5rem;">No entries logged on ' + state.selectedDate + '.</p>'
+          : '<ul class="qf-list">' + dayEntries.map(function (e) {
+              return '<li class="qf-list-item qf-row" style="font-size:0.78rem;"><div><span class="font-mono" style="color:var(--accent);font-weight:700;margin-right:0.4rem;">' + String(e.localHour || 0).padStart(2, "0") + ':00</span>' + escapeHtml(e.title || "Untitled entry") + '</div><span class="qf-muted">' + e.wordCount + 'w · ' + e.track + '</span></li>';
+            }).join("") + '</ul>';
+
+        const q = state.librarySearch.trim().toLowerCase();
+        const filtered = state.entries.filter(function (e) {
+          if (state.libraryTrack !== "all" && e.track !== state.libraryTrack) return false;
+          if (!q) return true;
+          const body = (state.bodies[e.id] || "").toLowerCase();
+          return (e.title || "untitled entry").toLowerCase().indexOf(q) !== -1 || (e.localDate || "").indexOf(q) !== -1 || body.indexOf(q) !== -1;
+        });
+
+        const filterBtns = ["all", "journal", "project", "idea", "worldbuilding", "fanfic"].map(function (k) {
+          const label = k === "all" ? "All" : TRACK_META[k].label;
+          return '<button type="button" class="qf-btn qf-btn-sm ' + (state.libraryTrack === k ? "qf-btn-primary" : "") + '" data-lib-track="' + k + '">' + label + '</button>';
+        }).join("");
+
+        const libHtml = filtered.length === 0
+          ? '<p class="qf-muted" style="margin-top:0.6rem;">No matching entries found.</p>'
+          : '<ul class="qf-list">' + filtered.map(function (e) {
+              const expanded = state.expandedEntryId === e.id;
+              const body = state.bodies[e.id] || "";
+              return (
+                '<li class="qf-list-item ' + (expanded ? "qf-card-accent" : "") + '">' +
+                  '<div class="qf-row" style="align-items:flex-start;">' +
+                    '<button type="button" data-toggle-entry="' + e.id + '" style="flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--text);padding:0;cursor:pointer;">' +
+                      '<div style="font-size:0.85rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(e.title || "Untitled entry") + '</div>' +
+                      '<div class="qf-muted">' + e.localDate + ' · ' + e.track + ' · ' + e.wordCount + ' words</div>' +
+                    '</button>' +
+                    '<div class="qf-gap">' +
+                      '<button type="button" class="qf-btn qf-btn-sm" style="border-color:var(--accent);color:var(--accent);" data-edit-entry="' + e.id + '">Edit</button>' +
+                      '<button type="button" class="qf-btn qf-btn-sm" data-del-entry="' + e.id + '">Delete</button>' +
+                    '</div>' +
+                  '</div>' +
+                  (expanded ? '<div class="qf-muted" style="margin-top:0.6rem;padding-top:0.6rem;border-top:1px solid var(--border);white-space:pre-wrap;line-height:1.55;">' + escapeHtml(body || "No body stored.") + '</div>' : '') +
+                '</li>'
+              );
+            }).join("") + '</ul>';
+
+        return (
+          '<section class="qf-card">' +
+            '<div class="qf-row" style="margin-bottom:0.65rem;"><h2 class="qf-h2">' + monthStr + ' Planner</h2><span class="qf-muted">Tap a day</span></div>' +
+            '<div class="qf-cal-grid">' + calCells + '</div>' +
+          '</section>' +
+          '<section class="qf-card"><h3 class="qf-h3">Hourly Log · <span class="font-mono">' + state.selectedDate + '</span></h3>' + dayHtml + '</section>' +
+          '<section class="qf-card">' +
+            '<div class="qf-row" style="margin-bottom:0.6rem;"><h3 class="qf-h3">Saved Entries</h3><span class="qf-muted">' + filtered.length + ' of ' + state.entries.length + '</span></div>' +
+            '<input id="qf-lib-search" class="qf-input" type="search" placeholder="Search title, date, or text..." value="' + escapeHtml(state.librarySearch) + '" style="margin-bottom:0.55rem;" />' +
+            '<div class="qf-scroll-row">' + filterBtns + '</div>' +
+            libHtml +
+          '</section>'
+        );
+      }
+
+      function renderPrompts() {
+        const p = PROMPTS[state.activePromptIndex % PROMPTS.length] || PROMPTS[0];
+        const t1Count = getDialogueTier1CompletedCount(state.skills);
+        const advUnlocked = isDialogueAdvancedUnlocked(state.skills);
+        const hasAch = state.skills.achievements.indexOf("dialogue-craft-1") !== -1;
+
+        function renderExerciseItem(ex, locked) {
+          const done = state.skills.dialogueCompleted.indexOf(ex.id) !== -1;
+          return (
+            '<li class="qf-list-item' + (done ? " qf-card-accent" : "") + (locked ? " qf-exercise-locked" : "") + '">' +
+              '<div class="qf-row" style="align-items:flex-start;">' +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="qf-gap" style="align-items:center;margin-bottom:0.2rem;">' +
+                    '<strong style="font-size:0.82rem;">' + escapeHtml(ex.title) + '</strong>' +
+                    (done
+                      ? '<span class="qf-badge">' + iconSvg("check", 10) + ' Done</span>'
+                      : locked
+                        ? '<span class="qf-badge-outline">' + iconSvg("lock", 10) + ' Locked</span>'
+                        : '<span class="qf-badge-outline">Tier ' + ex.tier + '</span>') +
+                  '</div>' +
+                  '<p class="qf-muted" style="margin:0;line-height:1.45;">' + escapeHtml(ex.prompt) + '</p>' +
+                '</div>' +
+              '</div>' +
+              (!locked
+                ? '<div class="qf-gap" style="margin-top:0.65rem;">' +
+                    '<button type="button" class="qf-btn qf-btn-primary qf-btn-sm" data-practice-ex="' + ex.id + '">Practice in Draft →</button>' +
+                    (!done
+                      ? '<button type="button" class="qf-btn qf-btn-sm" data-complete-ex="' + ex.id + '">Mark Complete</button>'
+                      : '<span class="qf-muted" style="align-self:center;">Logged</span>') +
+                  '</div>'
+                : '<p class="qf-muted" style="margin:0.5rem 0 0;">Complete all 3 Tier 1 dialogue exercises to unlock.</p>') +
+            '</li>'
+          );
+        }
+
+        const tier1Html = DIALOGUE_EXERCISES.filter(function (e) { return e.tier === 1; }).map(function (ex) {
+          return renderExerciseItem(ex, false);
+        }).join("");
+        const tier2Html = DIALOGUE_EXERCISES.filter(function (e) { return e.tier === 2; }).map(function (ex) {
+          return renderExerciseItem(ex, !advUnlocked);
+        }).join("");
+
+        return (
+          '<section class="qf-card ' + (hasAch ? "qf-card-accent" : "") + '" style="display:flex;flex-direction:column;gap:0.75rem;">' +
+            '<div class="qf-row">' +
+              '<div class="qf-gap" style="align-items:center;">' +
+                '<span class="qf-crest" style="width:2.1rem;height:2.1rem;">' + iconSvg("dialogue", 16) + '</span>' +
+                '<div>' +
+                  '<h2 class="qf-h2">Dialogue Skill Progression</h2>' +
+                  '<p class="qf-subtitle">Complete 3 Tier 1 exercises to earn Dialogue Craft I (+150 XP) &amp; unlock Tier 2.</p>' +
+                '</div>' +
+              '</div>' +
+              '<span class="' + (hasAch ? "qf-badge" : "qf-tier-pill") + '">' + (hasAch ? "Dialogue Craft I" : t1Count + " / 3") + '</span>' +
+            '</div>' +
+            '<div>' +
+              '<div class="qf-row qf-muted" style="margin-bottom:0.25rem;"><span>Tier 1 Progress</span><span class="font-mono">' + Math.min(3, t1Count) + ' / 3</span></div>' +
+              '<div class="qf-progress-track" style="height:0.45rem;"><div class="qf-progress-fill" style="width:' + Math.round((Math.min(3, t1Count) / 3) * 100) + '%;"></div></div>' +
+            '</div>' +
+            '<div><div class="qf-muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Tier 1 — Core Dialogue</div><ul class="qf-list">' + tier1Html + '</ul></div>' +
+            '<div><div class="qf-muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.05em;">Tier 2 — Advanced ' + (advUnlocked ? "(Unlocked)" : "(Locked)") + '</div><ul class="qf-list">' + tier2Html + '</ul></div>' +
+          '</section>' +
+          '<section class="qf-card" style="display:flex;flex-direction:column;gap:0.85rem;">' +
+            '<div class="qf-row">' +
+              '<div><h2 class="qf-h2">Discovery Prompts</h2><p class="qf-subtitle">2-step match or surprise spark — sends straight to Draft.</p></div>' +
+              '<button type="button" id="qf-surprise-btn" class="qf-btn" style="border-color:var(--accent);color:var(--accent);">Surprise Me</button>' +
+            '</div>' +
+            '<div class="qf-list-item" style="display:flex;flex-direction:column;gap:0.7rem;">' +
+              '<div><div class="qf-muted" style="margin-bottom:0.35rem;font-weight:700;text-transform:uppercase;">Step 1 — Track</div><div class="qf-gap">' +
+                Object.keys(TRACK_META).map(function (k) {
+                  return '<button type="button" class="qf-btn qf-btn-sm ' + (state.promptTrack === k ? "qf-btn-primary" : "") + '" data-p-track="' + k + '">' + TRACK_META[k].label + '</button>';
+                }).join("") +
+              '</div></div>' +
+              '<div><div class="qf-muted" style="margin-bottom:0.35rem;font-weight:700;text-transform:uppercase;">Step 2 — Vibe</div><div class="qf-gap">' +
+                ["reflective", "tense", "cozy", "curious"].map(function (m) {
+                  return '<button type="button" class="qf-btn qf-btn-sm ' + (state.promptMood === m ? "qf-btn-primary" : "") + '" data-p-mood="' + m + '">' + m.charAt(0).toUpperCase() + m.slice(1) + '</button>';
+                }).join("") +
+              '</div></div>' +
+              '<button type="button" id="qf-gen-prompt" class="qf-btn qf-btn-primary" style="justify-content:center;">Generate Matching Prompt</button>' +
+            '</div>' +
+            '<div class="qf-list-item qf-card-accent">' +
+              '<div class="qf-muted" style="color:var(--accent);font-weight:700;text-transform:uppercase;">' + (TRACK_META[p.track] ? TRACK_META[p.track].label : p.track) + ' · ' + p.mood + '</div>' +
+              '<h3 class="qf-h3" style="margin-top:0.25rem;">' + escapeHtml(p.title) + '</h3>' +
+              '<p class="qf-muted" style="margin-top:0.4rem;white-space:pre-wrap;line-height:1.55;">' + escapeHtml(p.body) + '</p>' +
+              '<button type="button" id="qf-use-prompt" class="qf-btn qf-btn-primary" style="margin-top:0.75rem;">Send to Draft Editor →</button>' +
+            '</div>' +
+          '</section>'
+        );
+      }
+
+      function renderResearch() {
+        const q = state.researchQuery.trim().toLowerCase();
+        const notes = RESEARCH_NOTES.filter(function (n) {
+          return !q || n.keyword.toLowerCase().indexOf(q) !== -1 || n.category.toLowerCase().indexOf(q) !== -1 || n.tip.toLowerCase().indexOf(q) !== -1;
+        });
+
+        const themes = THEMES.filter(function (t) { return t.mode === state.themeModeTab; });
+        const themeCards = themes.map(function (t) {
+          const active = t.id === state.themeId;
+          return (
+            '<button type="button" class="qf-theme-card" data-theme-id="' + t.id + '" style="background:' + t.surface + ';border-color:' + (active ? t.accent : t.border) + ';color:' + t.text + ';' + (active ? "box-shadow:0 0 0 2px " + t.accent + ";" : "") + '">' +
+              '<div style="min-width:0;">' +
+                '<div class="qf-gap" style="align-items:center;"><span style="font-size:0.85rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(t.name) + '</span>' + (active ? '<span class="qf-badge" style="background:' + t.accent + ';color:' + (t.mode === "dark" ? "#0D0E12" : "#FFFFFF") + ';">Active</span>' : '') + '</div>' +
+                '<span class="font-mono" style="font-size:0.68rem;color:' + t.muted + ';">' + t.accent + '</span>' +
+              '</div>' +
+              '<div class="qf-swatches" aria-hidden="true">' +
+                [t.bg, t.surface, t.text, t.accent].map(function (hex) {
+                  return '<span class="qf-swatch" style="background:' + hex + ';border-color:' + t.border + ';"></span>';
+                }).join("") +
+              '</div>' +
+            '</button>'
+          );
+        }).join("");
+
+        return (
+          '<section class="qf-card">' +
+            '<h2 class="qf-h2">Keyword &amp; Craft Notes</h2>' +
+            '<p class="qf-subtitle" style="margin-bottom:0.65rem;">Offline beta reference. Filter tropes or copy a phrase.</p>' +
+            '<input id="qf-research-q" class="qf-input" type="search" placeholder="Filter by keyword, trope, or pacing cue..." value="' + escapeHtml(state.researchQuery) + '" />' +
+            '<ul class="qf-list">' +
+              notes.map(function (n) {
+                const copied = state.copiedKeyword === n.keyword;
+                return '<li class="qf-list-item"><div class="qf-row"><div class="qf-gap" style="align-items:center;"><strong style="font-size:0.8rem;">' + escapeHtml(n.keyword) + '</strong><span class="qf-tier-pill" style="padding:0.1rem 0.45rem;color:var(--muted);">' + n.category + '</span></div><button type="button" class="qf-btn qf-btn-sm" style="color:var(--accent);border-color:transparent;background:transparent;" data-copy-kw="' + escapeHtml(n.keyword) + '">' + (copied ? "Copied" : "Copy") + '</button></div><p class="qf-muted" style="margin-top:0.35rem;line-height:1.5;">' + escapeHtml(n.tip) + '</p></li>';
+              }).join("") +
+            '</ul>' +
+          '</section>' +
+          '<section class="qf-card">' +
+            '<div class="qf-row" style="margin-bottom:0.85rem;">' +
+              '<div><h2 class="qf-h2">Theme &amp; Palette</h2><p class="qf-subtitle">10 Dark &amp; 10 Light palettes — saved automatically</p></div>' +
+              '<div class="qf-gap" style="background:var(--bg);border:1px solid var(--border);border-radius:0.75rem;padding:0.2rem;">' +
+                ["dark", "light"].map(function (m) {
+                  return '<button type="button" class="qf-btn qf-btn-sm ' + (state.themeModeTab === m ? "qf-btn-primary" : "") + '" data-mode-tab="' + m + '">' + m.charAt(0).toUpperCase() + m.slice(1) + ' (10)</button>';
+                }).join("") +
+              '</div>' +
+            '</div>' +
+            '<div class="qf-grid-2">' + themeCards + '</div>' +
+          '</section>' +
+          '<section class="qf-card">' +
+            '<h3 class="qf-h3">Local Data Backup</h3>' +
+            '<p class="qf-subtitle" style="margin-bottom:0.65rem;">Export or restore entries, drafts, XP events, Dialogue skills, and theme JSON.</p>' +
+            '<div class="qf-gap">' +
+              '<button type="button" id="qf-export-json" class="qf-btn qf-btn-primary">Export JSON</button>' +
+              '<button type="button" id="qf-import-btn" class="qf-btn">Import JSON</button>' +
+              '<input id="qf-import-file" type="file" accept="application/json" style="display:none;" />' +
+            '</div>' +
+            (state.backupStatus ? '<p class="qf-muted" style="margin-top:0.5rem;">' + escapeHtml(state.backupStatus) + '</p>' : '') +
+          '</section>'
+        );
+      }
+
+      function bindEvents() {
+        const main = document.getElementById("qf-main");
+        if (!main) return;
+
+        // Draft bindings
+        const visBtn = document.getElementById("qf-vis-btn");
+        if (visBtn) {
+          visBtn.onclick = function () {
+            if (state.draftVisibility === "private") state.draftVisibility = "testers";
+            else if (state.draftVisibility === "testers" && PUBLIC_RELEASE_ENABLED) state.draftVisibility = "public";
+            else state.draftVisibility = "private";
+            render();
+          };
+        }
+        main.querySelectorAll("[data-font]").forEach(function (btn) {
+          btn.onclick = function () {
+            state.font = btn.getAttribute("data-font");
+            try { window.localStorage.setItem(STORAGE_KEYS.font, state.font); } catch (_e) {}
+            render();
+          };
+        });
+        const sprintToggle = document.getElementById("qf-sprint-toggle");
+        if (sprintToggle) {
+          sprintToggle.onclick = function () { state.sprintRunning = !state.sprintRunning; render(); };
+        }
+        const sprintReset = document.getElementById("qf-sprint-reset");
+        if (sprintReset) {
+          sprintReset.onclick = function () { state.sprintRunning = false; state.sprintRemaining = SPRINT_SECONDS; state.sprintElapsed = 0; render(); };
+        }
+        main.querySelectorAll("[data-draft-track]").forEach(function (btn) {
+          btn.onclick = function () { state.draftTrack = btn.getAttribute("data-draft-track"); render(); };
+        });
+        const titleInput = document.getElementById("qf-draft-title");
+        if (titleInput) titleInput.oninput = function (e) { state.draftTitle = e.target.value; };
+        const bodyInput = document.getElementById("qf-draft-body");
+        if (bodyInput) {
+          bodyInput.oninput = function (e) {
+            state.draftBody = e.target.value;
+            const span = main.querySelector(".qf-row .font-mono");
+            if (span) span.textContent = String(countWords(state.draftBody));
+          };
+        }
+        const cancelEdit = document.getElementById("qf-cancel-edit");
+        if (cancelEdit) {
+          cancelEdit.onclick = function () { state.editingId = null; state.draftTitle = ""; state.draftBody = ""; state.draftStatus = "Edit canceled."; render(); };
+        }
+        const unlinkEx = document.getElementById("qf-unlink-ex");
+        if (unlinkEx) {
+          unlinkEx.onclick = function () { state.activeExerciseId = null; render(); };
+        }
+        const saveBtn = document.getElementById("qf-save-btn");
+        if (saveBtn) {
+          saveBtn.onclick = function () {
+            const words = countWords(state.draftBody);
+            const dup = state.draftBody === state.draftLastBody && words === state.draftLastWords;
+            const wordDelta = dup ? 0 : Math.max(0, words - state.draftLastWords);
+            const mins = Math.floor(state.sprintElapsed / 60);
+            const done = state.sprintRemaining === 0 && state.sprintElapsed >= SPRINT_SECONDS;
+            const eventType = done ? "session_complete" : "draft_save";
+            const now = new Date();
+            const evt = {
+              id: "evt-" + now.getTime() + "-" + Math.random().toString(36).slice(2, 6),
+              track: state.draftTrack,
+              wordDelta: wordDelta,
+              sessionMinutes: mins,
+              eventType: eventType,
+              createdAtIso: now.toISOString(),
+            };
+            const xp = computeEventXp(wordDelta, mins, eventType);
+
+            if (state.editingId) {
+              state.entries = state.entries.map(function (e) {
+                return e.id === state.editingId
+                  ? Object.assign({}, e, { track: state.draftTrack, title: state.draftTitle.trim(), wordCount: words, durationSeconds: (e.durationSeconds || 0) + state.sprintElapsed, visibility: state.draftVisibility })
+                  : e;
+              });
+              state.bodies[state.editingId] = state.draftBody;
+              state.editingId = null;
+              state.sprintElapsed = 0;
+              state.sprintRemaining = SPRINT_SECONDS;
+              state.sprintRunning = false;
+              state.draftStatus = "Overwritten (+" + xp + " XP).";
+            } else {
+              const entry = {
+                id: evt.id,
+                track: state.draftTrack,
+                title: state.draftTitle.trim(),
+                wordCount: words,
+                durationSeconds: state.sprintElapsed,
+                localDate: getLocalDateKey(now),
+                localHour: now.getHours(),
+                visibility: state.draftVisibility,
+              };
+              state.entries.unshift(entry);
+              state.bodies[entry.id] = state.draftBody;
+              state.draftStatus = xp > 0 ? "Saved (+" + xp + " XP)." : "Saved (0 XP — no new words/minute).";
+            }
+
+            state.events.push(evt);
+            state.draftLastWords = words;
+            state.draftLastBody = state.draftBody;
+            writeStorage(STORAGE_KEYS.entries, state.entries);
+            writeStorage(STORAGE_KEYS.bodies, state.bodies);
+            writeStorage(STORAGE_KEYS.events, state.events);
+
+            // Auto-complete linked Dialogue exercise if >= 15 words or >= 1 min
+            let skillResult = { unlockedAchievement: false, completedNow: false };
+            if (state.activeExerciseId && (words >= 15 || mins >= 1)) {
+              const linkedId = state.activeExerciseId;
+              state.activeExerciseId = null;
+              skillResult = completeDialogueExercise(linkedId, state.draftTrack);
+            }
+
+            if (!skillResult.unlockedAchievement && !skillResult.completedNow && xp > 0) {
+              const tier = buildTierMatrix(state.events)[state.draftTrack];
+              showToast({ title: (TRACK_META[state.draftTrack] ? TRACK_META[state.draftTrack].label : "Draft") + " Saved", xpGained: xp, track: state.draftTrack, tierLevel: tier.tierLevel, progressPct: tier.progressPct });
+            }
+            updateHeader();
+            renderNav();
+            render();
+          };
+        }
+
+        // Tiers bindings
+        main.querySelectorAll("[data-rollup]").forEach(function (btn) {
+          btn.onclick = function () { state.rollupView = btn.getAttribute("data-rollup"); render(); };
+        });
+        const goPrompts = document.getElementById("qf-go-prompts");
+        if (goPrompts) {
+          goPrompts.onclick = function () { state.tab = "prompts"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+        }
+
+        // Planner & Library bindings
+        main.querySelectorAll("[data-cal-day]").forEach(function (btn) {
+          btn.onclick = function () { state.selectedDate = btn.getAttribute("data-cal-day"); render(); };
+        });
+        const libSearch = document.getElementById("qf-lib-search");
+        if (libSearch) libSearch.oninput = function (e) { state.librarySearch = e.target.value; render(); };
+        main.querySelectorAll("[data-lib-track]").forEach(function (btn) {
+          btn.onclick = function () { state.libraryTrack = btn.getAttribute("data-lib-track"); render(); };
+        });
+        main.querySelectorAll("[data-toggle-entry]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-toggle-entry");
+            state.expandedEntryId = state.expandedEntryId === id ? null : id;
+            render();
+          };
+        });
+        main.querySelectorAll("[data-edit-entry]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-edit-entry");
+            const entry = state.entries.find(function (e) { return e.id === id; });
+            if (!entry) return;
+            state.editingId = entry.id;
+            state.activeExerciseId = null;
+            state.draftTrack = entry.track;
+            state.draftVisibility = entry.visibility || "private";
+            state.draftTitle = entry.title || "";
+            state.draftBody = state.bodies[entry.id] || "";
+            state.draftLastWords = countWords(state.draftBody);
+            state.draftLastBody = state.draftBody;
+            state.draftStatus = "Editing saved entry.";
+            state.tab = "draft";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        });
+        main.querySelectorAll("[data-del-entry]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-del-entry");
+            state.entries = state.entries.filter(function (e) { return e.id !== id; });
+            delete state.bodies[id];
+            if (state.editingId === id) state.editingId = null;
+            writeStorage(STORAGE_KEYS.entries, state.entries);
+            writeStorage(STORAGE_KEYS.bodies, state.bodies);
+            renderNav();
+            render();
+          };
+        });
+
+        // Prompts & Dialogue Skill bindings
+        main.querySelectorAll("[data-practice-ex]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-practice-ex");
+            const ex = DIALOGUE_EXERCISES.find(function (x) { return x.id === id; });
+            if (!ex) return;
+            state.editingId = null;
+            state.activeExerciseId = ex.id;
+            state.draftTrack = ex.track;
+            state.draftTitle = ex.title;
+            state.draftBody = ex.starter;
+            state.draftLastWords = 0;
+            state.draftLastBody = "";
+            state.draftStatus = "Exercise loaded — save with 15+ words or 1+ min.";
+            state.tab = "draft";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        });
+        main.querySelectorAll("[data-complete-ex]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-complete-ex");
+            completeDialogueExercise(id, state.draftTrack);
+            updateHeader();
+            render();
+          };
+        });
+        main.querySelectorAll("[data-p-track]").forEach(function (btn) {
+          btn.onclick = function () { state.promptTrack = btn.getAttribute("data-p-track"); render(); };
+        });
+        main.querySelectorAll("[data-p-mood]").forEach(function (btn) {
+          btn.onclick = function () { state.promptMood = btn.getAttribute("data-p-mood"); render(); };
+        });
+        const genBtn = document.getElementById("qf-gen-prompt");
+        if (genBtn) {
+          genBtn.onclick = function () {
+            const matches = PROMPTS.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.track === state.promptTrack && x.p.mood === state.promptMood; });
+            const pool = matches.length ? matches : PROMPTS.map(function (p, i) { return { p: p, i: i }; }).filter(function (x) { return x.p.track === state.promptTrack; });
+            state.activePromptIndex = pool[Math.floor(Math.random() * pool.length)].i;
+            render();
+          };
+        }
+        const surBtn = document.getElementById("qf-surprise-btn");
+        if (surBtn) {
+          surBtn.onclick = function () {
+            const idx = Math.floor(Math.random() * PROMPTS.length);
+            state.activePromptIndex = idx;
+            state.promptTrack = PROMPTS[idx].track;
+            state.promptMood = PROMPTS[idx].mood;
+            render();
+          };
+        }
+        const useBtn = document.getElementById("qf-use-prompt");
+        if (useBtn) {
+          useBtn.onclick = function () {
+            const p = PROMPTS[state.activePromptIndex % PROMPTS.length];
+            state.editingId = null;
+            state.activeExerciseId = null;
+            state.draftTrack = p.track;
+            state.draftTitle = p.title;
+            state.draftBody = p.body;
+            state.draftLastWords = 0;
+            state.draftLastBody = "";
+            state.draftStatus = "Prompt loaded.";
+            state.tab = "draft";
+            render();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          };
+        }
+
+        // Research, ThemePicker & Backup bindings
+        const resQ = document.getElementById("qf-research-q");
+        if (resQ) resQ.oninput = function (e) { state.researchQuery = e.target.value; render(); };
+        main.querySelectorAll("[data-copy-kw]").forEach(function (btn) {
+          btn.onclick = function () {
+            const kw = btn.getAttribute("data-copy-kw");
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = kw;
+              ta.style.position = "fixed";
+              ta.style.left = "-9999px";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+            } catch (_e) {}
+            state.copiedKeyword = kw;
+            render();
+            window.setTimeout(function () { state.copiedKeyword = ""; render(); }, 1500);
+          };
+        });
+        main.querySelectorAll("[data-mode-tab]").forEach(function (btn) {
+          btn.onclick = function () { state.themeModeTab = btn.getAttribute("data-mode-tab"); render(); };
+        });
+        main.querySelectorAll("[data-theme-id]").forEach(function (btn) {
+          btn.onclick = function () {
+            const id = btn.getAttribute("data-theme-id");
+            applyTheme(id);
+            const t = THEMES.find(function (x) { return x.id === id; });
+            if (t) state.themeModeTab = t.mode;
+            updateHeader();
+            render();
+          };
+        });
+        const expBtn = document.getElementById("qf-export-json");
+        if (expBtn) {
+          expBtn.onclick = function () {
+            try {
+              const payload = {
+                version: "1.4",
+                exportedAtIso: new Date().toISOString(),
+                themeId: state.themeId,
+                entries: state.entries,
+                entryBodies: state.bodies,
+                events: state.events,
+                skills: state.skills,
+              };
+              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = "quillforge-v1.4-backup-" + getLocalDateKey() + ".json";
+              a.click();
+              URL.revokeObjectURL(url);
+              state.backupStatus = "Backup exported as JSON (including skills).";
+            } catch (_e) {
+              state.backupStatus = "Could not export JSON.";
+            }
+            render();
+          };
+        }
+        const impBtn = document.getElementById("qf-import-btn");
+        const impFile = document.getElementById("qf-import-file");
+        if (impBtn && impFile) {
+          impBtn.onclick = function () { impFile.click(); };
+          impFile.onchange = function (e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function () {
+              try {
+                const parsed = JSON.parse(String(reader.result || "{}"));
+                if (!Array.isArray(parsed.entries) || !Array.isArray(parsed.events)) {
+                  state.backupStatus = "Invalid backup file format.";
+                  render();
+                  return;
+                }
+                state.entries = parsed.entries;
+                state.bodies = parsed.entryBodies && typeof parsed.entryBodies === "object" ? parsed.entryBodies : {};
+                state.events = parsed.events;
+                state.skills = normalizeSkills(parsed.skills);
+                writeStorage(STORAGE_KEYS.entries, state.entries);
+                writeStorage(STORAGE_KEYS.bodies, state.bodies);
+                writeStorage(STORAGE_KEYS.events, state.events);
+                writeStorage(STORAGE_KEYS.skills, state.skills);
+                applyTheme(parsed.themeId || THEMES[0].id);
+                state.backupStatus = "Restored " + state.entries.length + " entries, " + state.events.length + " events, and Dialogue skills.";
+              } catch (_err) {
+                state.backupStatus = "Could not parse JSON backup.";
+              }
+              updateHeader();
+              renderNav();
+              render();
+            };
+            reader.readAsText(file);
+          };
+        }
+      }
+
+      function render() {
+        const main = document.getElementById("qf-main");
+        if (!main) return;
+        if (state.tab === "draft") main.innerHTML = renderDraft();
+        else if (state.tab === "tiers") main.innerHTML = renderTiers();
+        else if (state.tab === "planner") main.innerHTML = renderPlanner();
+        else if (state.tab === "prompts") main.innerHTML = renderPrompts();
+        else main.innerHTML = renderResearch();
+        bindEvents();
+      }
+
+      // 5-minute sprint timer loop
+      window.setInterval(function () {
+        if (!state.sprintRunning) return;
+        state.sprintElapsed += 1;
+        if (state.sprintRemaining <= 1) {
+          state.sprintRemaining = 0;
+          state.sprintRunning = false;
+          state.draftStatus = "5-minute sprint complete — save to lock in bonus XP.";
+        } else {
+          state.sprintRemaining -= 1;
+        }
+        if (state.tab === "draft") render();
+      }, 1000);
+
+      // Boot with explicit fallback
+      try {
+        applyTheme(state.themeId);
+        updateHeader();
+        renderNav();
+        render();
+      } catch (err) {
+        const main = document.getElementById("qf-main");
+        if (main) {
+          main.innerHTML = '<section class="qf-card qf-card-accent"><h2 class="qf-h2">Boot Recovery</h2><p class="qf-muted" style="margin-top:0.4rem;">' + escapeHtml(err && err.message ? err.message : "Failed to initialize QuillForge.") + '</p></section>';
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
+```
